@@ -428,7 +428,9 @@ class NikobusHub:
             table.setdefault(module.module_type, {})[module.address] = {"channels": channels}
         return table
 
-    async def _async_set_by_key(self, address: str, channel: int, value: int) -> bool:
+    async def _async_set_by_key(
+        self, address: str, channel: int, value: int, running: int | None = None
+    ) -> bool:
         """Make the change by pressing the output's LED key. ``False`` when it has none for it.
 
         A plate's LED follows key telegrams, not a set-output: an output
@@ -437,18 +439,27 @@ class NikobusHub:
         output is already there, since a press that was not needed inverts
         the LED. For a shutter it only queues the press: the module's own
         report, read once the frames have left, says what the key reached.
+
+        ``running`` is the direction a shutter was run in by whoever asks
+        for its stop. The buffer cannot say it for a run the module has
+        not reported yet, and the stop is that direction's key.
         """
         keys = self.led_keys.get(f"{address}:{channel}", {})
         module_type = self.inventory.module_type(address)
         before = self.value(address, channel) or 0
         # A shutter's keys are its open key and its close key; a stop is
         # the key of the direction it runs in.
-        opening = (value or before) == COVER_OPENING
+        opening = (value or running or before) == COVER_OPENING
         towards_on = bool(value) if module_type in (SWITCH_MODULE, DIMMER_MODULE) else opening
         key = keys.get(CONF_ON_KEY if towards_on else CONF_OFF_KEY)
         if not key:
             return False
-        if module_type == ROLLER_MODULE and value == COVER_STOPPED and before not in (COVER_OPENING, COVER_CLOSING):
+        if (
+            module_type == ROLLER_MODULE
+            and value == COVER_STOPPED
+            and running is None
+            and before not in (COVER_OPENING, COVER_CLOSING)
+        ):
             # Nothing runs: the key that stops a move would start one.
             return False
         api = self.api
@@ -520,11 +531,16 @@ class NikobusHub:
             ) from err
         return True
 
-    async def async_set_output(self, address: str, channel: int, value: int) -> None:
-        """Write one output and wait for the module's acknowledgement."""
+    async def async_set_output(
+        self, address: str, channel: int, value: int, *, running: int | None = None
+    ) -> None:
+        """Write one output and wait for the module's acknowledgement.
+
+        ``running``: for the stop of a shutter, the direction its caller ran it in.
+        """
         if not self.connected:
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="not_connected")
-        if self.led_keys and await self._async_set_by_key(address, channel, value):
+        if self.led_keys and await self._async_set_by_key(address, channel, value, running):
             return
         group = 1 if channel <= 6 else 2
         try:

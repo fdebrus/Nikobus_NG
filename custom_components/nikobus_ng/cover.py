@@ -181,8 +181,17 @@ class NikobusCover(ChannelEntity, CoverEntity, RestoreEntity):
 
     async def async_stop_cover(self, **kwargs: Any) -> None:
         """Stop the motor, whoever started it."""
+        await self._async_end_run()
+
+    async def _async_end_run(self) -> None:
+        """Settle, and stop the motor as a run in the direction this one had.
+
+        The direction is taken before it is forgotten: the module may not
+        have reported the run yet, and the stop is that direction's key.
+        """
+        running = _VALUES.get(self._moving) if self._moving is not None else None
         self._settle()
-        await self.hub.async_set_output(self._address, self._channel, COVER_STOPPED)
+        await self.hub.async_set_output(self._address, self._channel, COVER_STOPPED, running=running)
 
     async def _async_move(self, direction: str, target: float) -> None:
         if self._moving is not None and self._moving != direction:
@@ -255,9 +264,8 @@ class NikobusCover(ChannelEntity, CoverEntity, RestoreEntity):
                 return
             if time.monotonic() < self._end_at:
                 return
-        self._settle()
         try:
-            await self.hub.async_set_output(self._address, self._channel, COVER_STOPPED)
+            await self._async_end_run()
         except HomeAssistantError:
             # The module ends the run by itself; the estimate stands.
             return
