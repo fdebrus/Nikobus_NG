@@ -432,9 +432,11 @@ class NikobusHub:
         """Make the change by pressing the output's LED key. ``False`` when it has none for it.
 
         A plate's LED follows key telegrams, not a set-output: an output
-        with an LED key is therefore switched by that key. The library
-        reads the module first and leaves the key alone when the output
-        is already there, since a press that was not needed inverts the LED.
+        with an LED key is therefore switched by that key. For a relay the
+        library reads the module first and leaves the key alone when the
+        output is already there, since a press that was not needed inverts
+        the LED. For a shutter it only queues the press: the module's own
+        report, read once the frames have left, says what the key reached.
         """
         keys = self.led_keys.get(f"{address}:{channel}", {})
         module_type = self.inventory.module_type(address)
@@ -450,20 +452,19 @@ class NikobusHub:
             # Nothing runs: the key that stops a move would start one.
             return False
         api = self.api
+        group = 1 if channel <= 6 else 2
         self.note_press(key)
+        if module_type == ROLLER_MODULE:
+            return await self._async_press_roller_key(address, channel, group, key, value, opening)
         try:
             if module_type == SWITCH_MODULE:
                 await (api.turn_on_switch if value else api.turn_off_switch)(address, channel)
             elif module_type == DIMMER_MODULE and value:
                 await api.turn_on_light(address, channel, value, before)
-            elif module_type == DIMMER_MODULE:
-                await api.turn_off_light(address, channel, before)
-            elif value == COVER_STOPPED:
-                await api.stop_cover(address, channel, "opening" if opening else "closing")
             else:
-                await (api.open_cover if opening else api.close_cover)(address, channel)
+                await api.turn_off_light(address, channel, before)
         except (NikobusError, TimeoutError) as err:
-            self.hass.async_create_task(self.async_read_group(address, 1 if channel <= 6 else 2))
+            self.hass.async_create_task(self.async_read_group(address, group))
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="command_failed",
@@ -472,8 +473,51 @@ class NikobusHub:
         # The key may drive more than this output: read what it reached.
         self.note_press(key)
         self.presses.schedule_reads(key, released=True)
-        self.presses.schedule_read(address, 1 if channel <= 6 else 2, RELEASE_READ_DELAY)
+        self.presses.schedule_read(address, group, RELEASE_READ_DELAY)
         self.notify(address)
+        return True
+
+    async def _async_press_roller_key(
+        self, address: str, channel: int, group: int, key: str, value: int, opening: bool
+    ) -> bool:
+        """Press a shutter's key, and read the module once the press has left.
+
+        The library returns when the press is queued and writes the
+        direction asked for into the state buffer. That byte is no report
+        of the module: for a start it is taken out again, so that a run is
+        only seen running when the module says so, and nothing is notified.
+        """
+        api = self.api
+
+        @callback
+        def _sent() -> None:
+            if not self.connected:
+                return
+            # The key may drive more than this output: read what it reached.
+            self.note_press(key)
+            self.presses.schedule_reads(key, released=True)
+            self.presses.schedule_read(address, group, RELEASE_READ_DELAY)
+
+        buffer = self._states.get(address)
+        reported = buffer[channel - 1] if buffer is not None and channel <= len(buffer) else None
+        try:
+            if value == COVER_STOPPED:
+                await api.stop_cover(
+                    address, channel, "opening" if opening else "closing", completion_handler=_sent
+                )
+            else:
+                await (api.open_cover if opening else api.close_cover)(
+                    address, channel, completion_handler=_sent
+                )
+                if reported is not None:
+                    self.command.set_bytearray_state(address, channel, reported)
+        except (NikobusError, TimeoutError) as err:
+            self.hass.async_create_task(self.async_read_group(address, group))
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="command_failed",
+                translation_placeholders={"address": address, "error": str(err)},
+            ) from err
         return True
 
     async def async_set_output(self, address: str, channel: int, value: int) -> None:

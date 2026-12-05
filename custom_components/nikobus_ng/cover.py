@@ -112,6 +112,8 @@ class NikobusCover(ChannelEntity, CoverEntity, RestoreEntity):
         self._target: float | None = None
         # Whether the move was started here, so that it is ended here.
         self._commanded = False
+        # Whether the module has reported this run: until then, a report of rest is from before it.
+        self._seen_running = False
         self._end_at: float | None = None
         self._untrack: CALLBACK_TYPE | None = None
         # A module says which way the motor runs, never where the shutter is:
@@ -202,6 +204,7 @@ class NikobusCover(ChannelEntity, CoverEntity, RestoreEntity):
         self._moving = direction
         self._target = target
         self._commanded = commanded
+        self._seen_running = not commanded
         self._movement_source = "ha" if commanded else "nikobus"
         self._end_at = None
         if self._untrack is None:
@@ -214,6 +217,7 @@ class NikobusCover(ChannelEntity, CoverEntity, RestoreEntity):
         self._moving = None
         self._target = None
         self._commanded = False
+        self._seen_running = False
         self._end_at = None
         self._stop_ticking()
         self.async_write_ha_state()
@@ -264,6 +268,12 @@ class NikobusCover(ChannelEntity, CoverEntity, RestoreEntity):
         direction = _DIRECTIONS.get(value) if value is not None else None
         if direction is not None and direction != self._moving:
             self._begin(direction, None, commanded=False)
+        elif direction is not None:
+            self._seen_running = True
+            self.async_write_ha_state()
+        elif value == COVER_STOPPED and self._moving is not None and not self._seen_running:
+            # A key press is on its way: the module was read before its motor started.
+            self.async_write_ha_state()
         elif direction is None and value is not None and self._moving is not None:
             commanded = self._commanded
             self._settle()

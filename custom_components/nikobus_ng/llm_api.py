@@ -49,7 +49,8 @@ API_PROMPT = (
 )
 
 _READ = llm.ToolAnnotations(read_only=True, destructive=False, idempotent=True, open_world=False)
-_PRESS = llm.ToolAnnotations(read_only=False, destructive=False, idempotent=False, open_world=False)
+# A press runs every link on the key: it can switch loads off and start shutters.
+_PRESS = llm.ToolAnnotations(read_only=False, destructive=True, idempotent=False, open_world=False)
 _NONE = probatio.Schema({})
 
 
@@ -88,7 +89,7 @@ async def _press(hub: NikobusHub, args: dict[str, Any]) -> dict[str, Any]:
     if hub.inventory.key_of(address) is None:
         # A model can invent an address, or give a plate's instead of a key's.
         raise HomeAssistantError(
-            translation_domain=DOMAIN, translation_key="llm_not_a_key", translation_placeholders={"address": address}
+            translation_domain=DOMAIN, translation_key="llm_not_a_key", translation_placeholders={"key": address}
         )
     await hub.async_press(address)
     return {"pressed": address}

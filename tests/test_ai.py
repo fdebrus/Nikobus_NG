@@ -82,6 +82,9 @@ async def test_the_tools_are_offered_as_an_llm_api_while_the_entry_is_loaded(has
     ]
     # Only the press writes, and Home Assistant is told which tool each is.
     assert [tool.name for tool in instance.tools if not tool.annotations.read_only] == ["nikobus_press_key"]
+    # A press runs every link on the key: it can switch loads off and start shutters.
+    press = next(tool for tool in instance.tools if tool.name == "nikobus_press_key")
+    assert press.annotations.destructive is True
     assert all(tool.integration == DOMAIN for tool in instance.tools)
     await hass.config_entries.async_unload(entry.entry_id)
     assert all(api.id != DOMAIN for api in llm.async_get_apis(hass))
