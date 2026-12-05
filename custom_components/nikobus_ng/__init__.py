@@ -9,7 +9,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
 from .const import CONF_LABELS, DATA_LINKS_TRIED, DOMAIN, PLATFORMS
-from .entity import gateway_device
+from .entity import register_gateway
 from .hub import NikobusHub
 from .inventory import Inventory
 from .labels import apply_labels
@@ -33,11 +33,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: NikobusConfigEntry) -> b
     hub = NikobusHub(hass, entry)
     await hub.async_start()
     entry.runtime_data = hub
-    hub.gateway_device_id = (
-        dr.async_get(hass)
-        .async_get_or_create(config_entry_id=entry.entry_id, **gateway_device(hub))
-        .id
-    )
+    hub.gateway_device_id = register_gateway(hub)
     hub.register_system_modules()
     try:
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

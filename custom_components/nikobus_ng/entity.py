@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import Platform
 from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
@@ -41,15 +42,30 @@ if TYPE_CHECKING:
 _GATEWAY_MODELS = {"pc_link": "PC-Link", "feedback_module": "Feedback module", "pc_logic": "PC-Logic"}
 
 
+def gateway_fields(hub: NikobusHub) -> dict[str, Any]:
+    """The fields of the gateway's device, for the device registry.
+
+    As a dictionary: a ``DeviceInfo`` is no mapping from Home Assistant
+    2026.12 on, and unpacking one stops working in 2027.12.
+    """
+    return {
+        "identifiers": {(DOMAIN, hub.entry.entry_id)},
+        "manufacturer": MANUFACTURER,
+        "model": _GATEWAY_MODELS.get(hub.connection.gateway_family or "", "Gateway"),
+        "name": "Nikobus Bridge",
+        "serial_number": hub.connection.gateway_address,
+    }
+
+
 def gateway_device(hub: NikobusHub) -> DeviceInfo:
     """The device every other device of the entry hangs under."""
-    return DeviceInfo(
-        identifiers={(DOMAIN, hub.entry.entry_id)},
-        manufacturer=MANUFACTURER,
-        model=_GATEWAY_MODELS.get(hub.connection.gateway_family or "", "Gateway"),
-        name="Nikobus Bridge",
-        serial_number=hub.connection.gateway_address,
-    )
+    return DeviceInfo(**gateway_fields(hub))
+
+
+def register_gateway(hub: NikobusHub) -> str:
+    """Create or update the gateway's device, ahead of the devices that hang under it. Returns its id."""
+    registry = dr.async_get(hub.hass)
+    return registry.async_get_or_create(config_entry_id=hub.entry.entry_id, **gateway_fields(hub)).id
 
 
 def plate_group(entry: dict[str, Any]) -> str:
@@ -89,17 +105,18 @@ def function_device(hub: NikobusHub, identifier: str, kind: str, address: str, n
     """The device of a light scene or a shutter group: its own, so that it is shown under its own name."""
     group = GROUP_SHUTTER_GROUPS if kind == "shutter_group" else GROUP_SCENES
     hub.function_identifiers.add(identifier)
-    info = DeviceInfo(
-        identifiers={(DOMAIN, identifier)},
-        manufacturer=MANUFACTURER,
-        via_device_id=hub.group_device_id(group),
-    )
+    # Gathered first: a DeviceInfo takes no field by key from Home Assistant 2026.12 on.
+    fields: dict[str, Any] = {
+        "identifiers": {(DOMAIN, identifier)},
+        "manufacturer": MANUFACTURER,
+        "via_device_id": hub.group_device_id(group),
+    }
     if name:
-        info["name"] = name
+        fields["name"] = name
     else:
-        info["translation_key"] = kind
-        info["translation_placeholders"] = {"address": address}
-    return info
+        fields["translation_key"] = kind
+        fields["translation_placeholders"] = {"address": address}
+    return DeviceInfo(**fields)
 
 
 def output_platform(hub: NikobusHub, module: OutputModule, channel: int) -> Platform:
