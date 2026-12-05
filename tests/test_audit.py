@@ -77,8 +77,12 @@ async def test_the_press_tool_refuses_an_address_that_is_no_key(
     hass: HomeAssistant, simulator: WallSimulator, setup: SetupFixture
 ) -> None:
     await setup()
-    with pytest.raises(HomeAssistantError):
+    with pytest.raises(HomeAssistantError) as raised:
         await _tool(hass, "nikobus_press_key", address="ABCDEF")
+    # The message as a model reads it names the address it gave.
+    message = str(raised.value)
+    assert "ABCDEF" in message
+    assert "{key}" not in message
     await asyncio.sleep(0.1)
     assert simulator.host_presses == []
 
