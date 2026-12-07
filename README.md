@@ -112,7 +112,7 @@ Everything is optional and lives under **Configure** on the integration's entry.
 | **Import names (.nkb)** | Upload the project file: names, rooms as areas, scene names. |
 | **Lights and fans** | Say which relays switch a lamp and which dimmer outputs drive a fan; label entities by kind. |
 | **Shutter run times** | How long a shutter takes each way and its end margin; or show a roller output as a switch or light. |
-| **Keep button LEDs in sync** | The keys pressed to switch an output on and off, so the plate's LED follows. A key no LED can follow is pointed out, and kept only when you say so. |
+| **Keep button LEDs in sync** | The keys pressed to switch an output on and off, so the plate's LED follows. A key on a plate without LEDs is pointed out, and kept only when you say so. |
 | **Gateway** | Feedback Module, a PC-Link older than generation 3, telegrams per press. |
 | **Correct a module's type** | For a module the inventory lists as another type. Rarely needed. |
 | **Import inventory files** | For an installation with neither a PC-Link nor a `.nkb`. |

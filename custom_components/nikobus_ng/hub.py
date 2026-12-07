@@ -665,7 +665,7 @@ class NikobusHub:
 
     @callback
     def refresh_led_key_issue(self) -> None:
-        """Report the outputs switched through a key that no LED can follow."""
+        """Report the outputs switched through a key on a plate without feedback LEDs."""
         issue_id = f"{ISSUE_LED_KEYS}_{self.entry.entry_id}"
         found = self.inventory.led_keys_without_leds(self.led_keys, self.entry.options.get(CONF_LED_KEYS_KEPT))
         if not found:

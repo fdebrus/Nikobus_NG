@@ -181,7 +181,7 @@
       "invalid_project_file": "This file could not be read as a Nikobus project.",
       "invalid_key_address": "A key address is six hexadecimal digits, for example 0B7086.",
       "invalid_files": "The two files could not be read as a module list and a key list. Check that each is valid JSON, that every module has an address and the number of outputs of its type, and that every key has an address.",
-      "led_key_without_led": "This key sits on a plate that, by its type in the inventory, has no feedback LEDs, and no other key that drives this output sits on a plate that has them. Switching through it keeps no LED in step, and costs a read, a wait and another read for every command. Empty the fields to write the output directly, or tick **Use this key anyway** below and submit again."
+      "led_key_without_led": "This key sits on a plate that, by its type in the inventory, has no feedback LEDs. A plate's LED follows the telegrams of its own key, so switching through this one keeps no LED in step, and costs a read, a wait and another read for every command. Empty the fields to write the output directly, or tick **Use this key anyway** below and submit again."
     },
     "abort": {
       "not_loaded": "The integration is not loaded.",
@@ -467,12 +467,12 @@
       }
     },
     "led_keys_without_leds": {
-      "title": "LED keys that no LED can follow",
+      "title": "LED keys on plates without LEDs",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "LED keys that no LED can follow",
-            "description": "{count} output(s) are switched by pressing an LED key that no LED can follow: the key sits on a plate which, by its type in the inventory, has no feedback LEDs, and no other key driving the same output sits on a plate that has them:\n\n{outputs}\n\n**Why it matters:** an output is switched through its LED key so that the LEDs stay in step with Home Assistant. Here nothing follows, and every command costs a read, a press, a wait and another read.\n\n**What to do:**\n\n1. Submit to remove these keys. Those outputs are then written directly to their module, and the integration reloads.\n2. Or close this and look at an output yourself under *Configure → Keep button LEDs in sync*: there a key can be kept by ticking **Use this key anyway**.\n\n**Afterwards:** the outputs switch as before, a little faster, and this repair disappears. If a plate listed here does have LEDs, please report its type so the list can be corrected."
+            "title": "LED keys on plates without LEDs",
+            "description": "{count} output(s) are switched by pressing an LED key that sits on a plate which, by its type in the inventory, has no feedback LEDs:\n\n{outputs}\n\n**Why it matters:** an output is switched through its LED key so that the key's LED follows Home Assistant. A plate's LED follows the telegrams of its own key only, so on a plate without LEDs nothing follows, and every command costs a read, a press, a wait and another read.\n\n**What to do:**\n\n1. Submit to remove these keys. Those outputs are then written directly to their module, and the integration reloads.\n2. Or close this and look at an output yourself under *Configure → Keep button LEDs in sync*: there a key can be kept by ticking **Use this key anyway**.\n\n**Afterwards:** the outputs switch as before, a little faster, and this repair disappears. If a plate listed here does have LEDs, please report its type so the list can be corrected."
           }
         },
         "abort": {

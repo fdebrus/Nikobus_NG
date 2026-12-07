@@ -1,6 +1,8 @@
-"""An LED key that no LED can follow.
+"""An LED key on a plate without feedback LEDs.
 
-An output is switched through its LED key so that the LEDs stay in
+An output is switched through its LED key so that the key's LED
+follows. A plate updates its LED when the address of its own key
+appears on the bus, so a key on a plate without LEDs keeps none in
 step. The simulated plates are 05-064, a type without feedback LEDs.
 Where a test needs a plate with LEDs, the stored entry of one is given
 the type and model the library writes for a 05-064-02, and says so.
@@ -19,7 +21,7 @@ from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.nikobus_ng.const import CONF_LED_KEYS, DOMAIN
 
-from .conftest import ENTRY_ID, KEY_SWITCH_1, KEY_SWITCH_8, PLATE, SWITCH, SetupFixture
+from .conftest import ENTRY_ID, KEY_SWITCH_1, PLATE, SWITCH, SetupFixture
 from .test_remaining import _options, _reloaded, _stored
 
 ISSUE = f"led_keys_without_leds_{ENTRY_ID}"
@@ -60,20 +62,6 @@ async def test_a_key_on_a_plate_with_leds_is_taken_without_a_word(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await _reloaded(hass, entry, hub)
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE) is None
-
-
-async def test_a_key_without_leds_is_taken_when_a_plate_with_leds_drives_the_output(
-    hass: HomeAssistant, hass_storage: dict[str, Any], scanned: SetupFixture, entry: MockConfigEntry
-) -> None:
-    """The scan read that the key of the plate with LEDs drives output 1: a press keeps its LED in step."""
-    _with_leds(hass_storage, PLATE)
-    hub = await scanned()
-    assert [key.bus_address for key in hub.inventory.keys_driving(SWITCH, 1)] == [KEY_SWITCH_1]
-    result = await _options(
-        hass, entry, {"next_step_id": "led_key"}, {"output": f"{SWITCH}:1"}, {"on_key": KEY_SWITCH_8}
-    )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    await _reloaded(hass, entry, hub)
 
 
 async def test_the_repair_lists_such_keys_and_removes_them(

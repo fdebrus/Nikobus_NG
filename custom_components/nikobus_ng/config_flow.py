@@ -429,13 +429,12 @@ class NikobusOptionsFlow(OptionsFlowWithReload):
                 for name in (CONF_ON_KEY, CONF_OFF_KEY)
                 if str(user_input.get(name) or "").strip()
             }
-            address, _, channel = self._led_output.partition(":")
             if any(len(key) != 6 or any(c not in "0123456789ABCDEF" for c in key) for key in keys.values()):
                 errors["base"] = "invalid_key_address"
             elif not user_input.get(CONF_KEEP_LED_KEYS) and any(
-                self._inventory().led_key_without_led(key, address, int(channel)) for key in keys.values()
+                self._inventory().led_key_without_led(key) for key in keys.values()
             ):
-                # A key no LED can follow keeps nothing in step: say so once.
+                # A key on a plate without LEDs keeps no LED in step: say so once.
                 self._led_hint = True
                 errors["base"] = "led_key_without_led"
             else:

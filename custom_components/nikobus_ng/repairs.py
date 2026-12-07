@@ -76,7 +76,7 @@ class FeedbackPortRepairFlow(RepairsFlow):
 
 
 class LedKeysRepairFlow(RepairsFlow):
-    """An output is switched through a key no LED can follow: write it directly again."""
+    """An output is switched through a key on a plate without LEDs: write it directly again."""
 
     def __init__(self, entry_id: str) -> None:
         self._entry_id = entry_id
