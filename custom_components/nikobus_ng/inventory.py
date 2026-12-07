@@ -21,6 +21,7 @@ from nikobus_connect.discovery import (
     describe_link,
     find_operation_point,
     is_motion_detector,
+    plate_has_feedback_leds,
     plate_key_position,
 )
 from nikobus_connect.discovery.store import (
@@ -527,6 +528,41 @@ class Inventory:
         """A frame as a person would point at it: its key where it is one, else the frame."""
         key = self.key_of(bus_address)
         return self.key_label(key) if key else bus_address.upper()
+
+    def led_key_without_led(self, bus_address: str, address: str, channel: int) -> str | None:
+        """The plate an LED key sits on, when no LED can follow a press of it.
+
+        An output is switched through its LED key so that the LEDs stay
+        in step. Nothing follows when the key's own plate has no feedback
+        LEDs by its type and no other key driving the output sits on a
+        plate that has them, or on a wall plate whose type does not say.
+        ``None`` otherwise, and for a key the inventory does not know.
+        """
+        key = self.key_of(bus_address.upper())
+        if key is None or plate_has_feedback_leds(key.plate_entry) is not False:
+            return None
+        for driver in self.keys_driving(address, channel):
+            leds = plate_has_feedback_leds(driver.plate_entry)
+            if leds or (leds is None and driver.position is not None):
+                return None
+        return key.plate
+
+    def led_keys_without_leds(
+        self, led_keys: dict[str, dict[str, str]], kept: list[str] | None = None
+    ) -> list[tuple[str, str, str]]:
+        """The LED keys of the options that no LED can follow: ``(output, key, plate)``.
+
+        ``kept``: the outputs whose keys were confirmed in the options, which are not asked about again.
+        """
+        found: list[tuple[str, str, str]] = []
+        for output, keys in sorted(led_keys.items()):
+            address, _, channel = output.partition(":")
+            if not channel.isdigit() or output in (kept or ()):
+                continue
+            for key in sorted({str(k).upper() for k in keys.values() if k}):
+                if plate := self.led_key_without_led(key, address, int(channel)):
+                    found.append((output, key, plate))
+        return found
 
     def linked_outputs(self, key: Key) -> list[dict[str, Any]]:
         """Every output a key drives: its module, its channel, and what the link does."""

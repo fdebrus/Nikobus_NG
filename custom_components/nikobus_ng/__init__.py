@@ -55,6 +55,7 @@ async def _async_after_platforms(hass: HomeAssistant, entry: NikobusConfigEntry,
     repair_taken(hass, hub)
     if entry.options.get(CONF_LABELS, False):
         apply_labels(hass, entry)
+    hub.refresh_led_key_issue()
     if inventory.is_empty:
         # Nothing is known yet: read the installation, then reload.
         hub.discovery.start()

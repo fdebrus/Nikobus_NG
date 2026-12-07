@@ -42,8 +42,10 @@ from .const import (
     CONF_END_MARGIN,
     CONF_FAN_OUTPUTS,
     CONF_FEEDBACK_MODULE,
+    CONF_KEEP_LED_KEYS,
     CONF_LABELS,
     CONF_LED_KEYS,
+    CONF_LED_KEYS_KEPT,
     CONF_LIGHT_OUTPUTS,
     CONF_MODULE_TYPES,
     CONF_OFF_KEY,
@@ -229,6 +231,7 @@ class NikobusOptionsFlow(OptionsFlowWithReload):
 
     _shutter: str
     _led_output: str
+    _led_hint = False
 
     def _inventory(self) -> Inventory:
         inventory: Inventory = self.config_entry.runtime_data.inventory
@@ -396,6 +399,7 @@ class NikobusOptionsFlow(OptionsFlowWithReload):
         """Pick the output whose LED keys are to be set."""
         if user_input is not None:
             self._led_output = user_input[CONF_OUTPUT]
+            self._led_hint = False
             return await self.async_step_led_key_settings()
         schema = vol.Schema(
             {
@@ -425,13 +429,25 @@ class NikobusOptionsFlow(OptionsFlowWithReload):
                 for name in (CONF_ON_KEY, CONF_OFF_KEY)
                 if str(user_input.get(name) or "").strip()
             }
+            address, _, channel = self._led_output.partition(":")
             if any(len(key) != 6 or any(c not in "0123456789ABCDEF" for c in key) for key in keys.values()):
                 errors["base"] = "invalid_key_address"
+            elif not user_input.get(CONF_KEEP_LED_KEYS) and any(
+                self._inventory().led_key_without_led(key, address, int(channel)) for key in keys.values()
+            ):
+                # A key no LED can follow keeps nothing in step: say so once.
+                self._led_hint = True
+                errors["base"] = "led_key_without_led"
             else:
                 led_keys.pop(self._led_output, None)
                 if keys:
                     led_keys[self._led_output] = keys
-                return self._save(**{CONF_LED_KEYS: led_keys})
+                # The answer to the hint is kept with the output it was given for.
+                kept = {*self.config_entry.options.get(CONF_LED_KEYS_KEPT, [])} - {self._led_output}
+                if user_input.get(CONF_KEEP_LED_KEYS) and keys:
+                    kept.add(self._led_output)
+                self._led_hint = False
+                return self._save(**{CONF_LED_KEYS: led_keys, CONF_LED_KEYS_KEPT: sorted(kept)})
         address, _, channel = self._led_output.partition(":")
         inventory = self._inventory()
         candidates = [
@@ -442,13 +458,14 @@ class NikobusOptionsFlow(OptionsFlowWithReload):
             SelectSelectorConfig(options=candidates, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
         )
         current = led_keys.get(self._led_output, {})
-        schema = vol.Schema(
-            {
-                vol.Optional(name, description={"suggested_value": current.get(name)}): selector
-                for name in (CONF_ON_KEY, CONF_OFF_KEY)
-            }
-        )
-        return self.async_show_form(step_id="led_key_settings", data_schema=schema, errors=errors)
+        suggested = user_input or current
+        fields: dict[Any, Any] = {
+            vol.Optional(name, description={"suggested_value": suggested.get(name)}): selector
+            for name in (CONF_ON_KEY, CONF_OFF_KEY)
+        }
+        if self._led_hint:
+            fields[vol.Optional(CONF_KEEP_LED_KEYS, default=False)] = BooleanSelector()
+        return self.async_show_form(step_id="led_key_settings", data_schema=vol.Schema(fields), errors=errors)
 
     async def async_step_shutter(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Pick the roller output to set up."""

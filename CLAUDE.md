@@ -10,7 +10,7 @@ runs on the same protocol library,
 
 ```bash
 pip install -r requirements_test.txt   # Python 3.14; installs Home Assistant and nikobus-simulator
-python -m pytest -q                    # ~190 tests, 9 to 10 minutes, no hardware needed
+python -m pytest -q                    # ~200 tests, 9 to 10 minutes, no hardware needed
 ruff check .                           # must be clean; CI pins ruff 0.17.3
 ```
 

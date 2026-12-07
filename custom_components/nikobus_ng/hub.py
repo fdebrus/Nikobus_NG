@@ -42,6 +42,7 @@ from .const import (
     CONF_FAN_OUTPUTS,
     CONF_FEEDBACK_MODULE,
     CONF_LED_KEYS,
+    CONF_LED_KEYS_KEPT,
     CONF_LIGHT_OUTPUTS,
     CONF_MODULE_TYPES,
     CONF_OFF_KEY,
@@ -59,6 +60,7 @@ from .const import (
     FEEDBACK_SAFETY_POLL,
     GROUP_SYSTEM_MODULES,
     ISSUE_FEEDBACK_PORT,
+    ISSUE_LED_KEYS,
     ISSUE_NO_DEVICE,
     ISSUE_NOT_ANSWERING,
     MANUFACTURER,
@@ -660,6 +662,32 @@ class NikobusHub:
                 translation_key=ISSUE_FEEDBACK_PORT,
                 data={"entry_id": self.entry.entry_id},
             )
+
+    @callback
+    def refresh_led_key_issue(self) -> None:
+        """Report the outputs switched through a key that no LED can follow."""
+        issue_id = f"{ISSUE_LED_KEYS}_{self.entry.entry_id}"
+        found = self.inventory.led_keys_without_leds(self.led_keys, self.entry.options.get(CONF_LED_KEYS_KEPT))
+        if not found:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=True,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=ISSUE_LED_KEYS,
+            translation_placeholders={
+                "count": str(len({output for output, _key, _plate in found})),
+                "outputs": "\n".join(
+                    f"- {self.inventory.module_label(output.partition(':')[0])} output {output.partition(':')[2]}: "
+                    f"key {key}, on plate {self.inventory.device_name(plate) or plate}"
+                    for output, key, plate in found
+                ),
+            },
+            data={"entry_id": self.entry.entry_id},
+        )
 
     async def _async_on_feedback(self, group: int, message: str) -> None:
         """An output state nobody here asked for: a Feedback Module's read."""

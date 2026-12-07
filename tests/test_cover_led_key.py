@@ -36,7 +36,9 @@ async def _a_closed_shutter_with_led_keys(
     mock_restore_cache(hass, [State(COVER, "closed", {"current_position": 0})])
     hub = await setup()
     await _options(
-        hass, entry, {"next_step_id": "led_key"}, {"output": f"{ROLLER}:1"}, {"on_key": ON_KEY, "off_key": OFF_KEY}
+        hass, entry, {"next_step_id": "led_key"}, {"output": f"{ROLLER}:1"}, {"on_key": ON_KEY, "off_key": OFF_KEY},
+        # The simulated plates have no LEDs: the keys are kept on purpose.
+        {"on_key": ON_KEY, "off_key": OFF_KEY, "keep_led_keys": True},
     )
     hub = await _reloaded(hass, entry, hub)
     entity: NikobusCover = hass.data["domain_entities"]["cover"][COVER]
