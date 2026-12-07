@@ -96,7 +96,9 @@ async def test_an_output_with_an_led_key_is_switched_by_that_key(hass: HomeAssis
     monkeypatch.setattr("nikobus_connect.api.FEEDBACK_KEY_SETTLE_S", 0.05)
     hub = await setup()
     result = await _options(
-        hass, entry, {"next_step_id": "led_key"}, {"output": f"{SWITCH}:1"}, {"on_key": KEY_SWITCH_1.lower(), "off_key": KEY_SWITCH_1}
+        hass, entry, {"next_step_id": "led_key"}, {"output": f"{SWITCH}:1"}, {"on_key": KEY_SWITCH_1.lower(), "off_key": KEY_SWITCH_1},
+        # The simulated plates have no LEDs: the key is kept on purpose.
+        {"on_key": KEY_SWITCH_1.lower(), "off_key": KEY_SWITCH_1, "keep_led_keys": True},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options[CONF_LED_KEYS] == {f"{SWITCH}:1": {"on_key": KEY_SWITCH_1, "off_key": KEY_SWITCH_1}}

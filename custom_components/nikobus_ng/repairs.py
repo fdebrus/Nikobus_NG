@@ -11,9 +11,12 @@ from homeassistant.helpers import device_registry as dr
 
 from .const import (
     CONF_FEEDBACK_MODULE,
+    CONF_LED_KEYS,
+    CONF_LED_KEYS_KEPT,
     CONF_MODULE_TYPES,
     DOMAIN,
     ISSUE_FEEDBACK_PORT,
+    ISSUE_LED_KEYS,
     ISSUE_NOT_ANSWERING,
 )
 from .hub import NikobusHub
@@ -68,6 +71,32 @@ class FeedbackPortRepairFlow(RepairsFlow):
         self.hass.config_entries.async_update_entry(
             entry, options={**entry.options, CONF_FEEDBACK_MODULE: False}
         )
+        self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return self.async_create_entry(data={})
+
+
+class LedKeysRepairFlow(RepairsFlow):
+    """An output is switched through a key on a plate without LEDs: write it directly again."""
+
+    def __init__(self, entry_id: str) -> None:
+        self._entry_id = entry_id
+
+    async def async_step_init(self, user_input: dict[str, str] | None = None) -> FlowResult:
+        """Ask before anything changes."""
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(self, user_input: dict[str, str] | None = None) -> FlowResult:
+        """Take those keys out of the options; the entry reloads."""
+        if user_input is None:
+            return self.async_show_form(step_id="confirm")
+        if (hub := _hub(self.hass, self._entry_id)) is None:
+            return self.async_abort(reason="not_loaded")
+        entry = hub.entry
+        led_keys = {output: dict(keys) for output, keys in entry.options.get(CONF_LED_KEYS, {}).items()}
+        for output, key, _plate in hub.inventory.led_keys_without_leds(led_keys, entry.options.get(CONF_LED_KEYS_KEPT)):
+            led_keys[output] = {name: value for name, value in led_keys[output].items() if value.upper() != key}
+        led_keys = {output: keys for output, keys in led_keys.items() if keys}
+        self.hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_LED_KEYS: led_keys})
         self.hass.config_entries.async_schedule_reload(entry.entry_id)
         return self.async_create_entry(data={})
 
@@ -132,6 +161,8 @@ async def async_create_fix_flow(
         return DiscoverRepairFlow(entry_id, str((data or {}).get("address") or ""))
     if issue_id.startswith(ISSUE_FEEDBACK_PORT):
         return FeedbackPortRepairFlow(entry_id)
+    if issue_id.startswith(ISSUE_LED_KEYS):
+        return LedKeysRepairFlow(entry_id)
     if issue_id.startswith(ISSUE_TYPE):
         return ModuleTypeRepairFlow(
             entry_id, str((data or {}).get("address") or ""), str((data or {}).get("family") or "")

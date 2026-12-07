@@ -113,6 +113,11 @@ ISSUE_NOT_ANSWERING: Final = "module_not_answering"
 ISSUE_CORRUPT_LINKS: Final = "module_corrupt_links"
 ISSUE_NO_DEVICE: Final = "no_device_answered"
 ISSUE_FEEDBACK_PORT: Final = "feedback_module_port"
+#: An output switched through an LED key that sits on a plate without LEDs.
+ISSUE_LED_KEYS: Final = "led_keys_without_leds"
+CONF_KEEP_LED_KEYS: Final = "keep_led_keys"
+#: The outputs whose LED keys were kept on purpose, in answer to the hint.
+CONF_LED_KEYS_KEPT: Final = "led_keys_kept"
 ISSUE_TYPE_FIXABLE: Final = "module_type_fixable"
 #: Every repair filed under a module's address, to withdraw when the module is forgotten.
 MODULE_ISSUES: Final = (

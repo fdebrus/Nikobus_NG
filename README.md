@@ -60,7 +60,7 @@ Nikobus NG ("Next Generation") is a second integration, written from scratch nex
 
 - 🧭 **Every output names what drives it** — the keys and PC-Link calendar channels are in its `controlled_by` attribute, each link said in plain words.
 - 🤖 **Made for AI assistants** — an action and a set of tools return the wiring, so an assistant can answer "which button switches the kitchen light?".
-- 🩺 **Repairs that say what to do** — a module that stopped answering or was reprogrammed, a wrong port, a module of the wrong type; several come with a fix button.
+- 🩺 **Repairs that say what to do** — a module that stopped answering or was reprogrammed, a wrong port, a module of the wrong type, an LED key on a plate without LEDs; several come with a fix button.
 
 **Stays safe**
 
@@ -112,7 +112,7 @@ Everything is optional and lives under **Configure** on the integration's entry.
 | **Import names (.nkb)** | Upload the project file: names, rooms as areas, scene names. |
 | **Lights and fans** | Say which relays switch a lamp and which dimmer outputs drive a fan; label entities by kind. |
 | **Shutter run times** | How long a shutter takes each way and its end margin; or show a roller output as a switch or light. |
-| **Keep button LEDs in sync** | The keys pressed to switch an output on and off, so the plate's LED follows. |
+| **Keep button LEDs in sync** | The keys pressed to switch an output on and off, so the plate's LED follows. A key on a plate without LEDs is pointed out, and kept only when you say so. |
 | **Gateway** | Feedback Module, a PC-Link older than generation 3, telegrams per press. |
 | **Correct a module's type** | For a module the inventory lists as another type. Rarely needed. |
 | **Import inventory files** | For an installation with neither a PC-Link nor a `.nkb`. |

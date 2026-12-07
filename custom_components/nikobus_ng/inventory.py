@@ -21,6 +21,7 @@ from nikobus_connect.discovery import (
     describe_link,
     find_operation_point,
     is_motion_detector,
+    plate_has_feedback_leds,
     plate_key_position,
 )
 from nikobus_connect.discovery.store import (
@@ -527,6 +528,36 @@ class Inventory:
         """A frame as a person would point at it: its key where it is one, else the frame."""
         key = self.key_of(bus_address)
         return self.key_label(key) if key else bus_address.upper()
+
+    def led_key_without_led(self, bus_address: str) -> str | None:
+        """The plate an LED key sits on, when that plate has no feedback LEDs by its type.
+
+        A plate watches the bus for the address of its own key and
+        updates its LED when it appears: a press of a key reaches the
+        LED of that key's plate and no other. On a plate without LEDs
+        nothing follows. ``None`` for a plate that has LEDs or whose
+        type does not say, and for a key the inventory does not know.
+        """
+        key = self.key_of(bus_address.upper())
+        if key is None or plate_has_feedback_leds(key.plate_entry) is not False:
+            return None
+        return key.plate
+
+    def led_keys_without_leds(
+        self, led_keys: dict[str, dict[str, str]], kept: list[str] | None = None
+    ) -> list[tuple[str, str, str]]:
+        """The LED keys of the options that sit on a plate without feedback LEDs: ``(output, key, plate)``.
+
+        ``kept``: the outputs whose keys were confirmed in the options, which are not asked about again.
+        """
+        found: list[tuple[str, str, str]] = []
+        for output, keys in sorted(led_keys.items()):
+            if output in (kept or ()):
+                continue
+            for key in sorted({str(k).upper() for k in keys.values() if k}):
+                if plate := self.led_key_without_led(key):
+                    found.append((output, key, plate))
+        return found
 
     def linked_outputs(self, key: Key) -> list[dict[str, Any]]:
         """Every output a key drives: its module, its channel, and what the link does."""

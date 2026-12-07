@@ -51,7 +51,9 @@ async def test_a_stop_on_a_shutter_at_rest_presses_no_key(
 ) -> None:
     hub = await setup()
     await _options(
-        hass, entry, {"next_step_id": "led_key"}, {"output": f"{ROLLER}:1"}, {"on_key": KEY_ROLLER, "off_key": KEY_ROLLER}
+        hass, entry, {"next_step_id": "led_key"}, {"output": f"{ROLLER}:1"}, {"on_key": KEY_ROLLER, "off_key": KEY_ROLLER},
+        # The simulated plates have no LEDs: the key is kept on purpose.
+        {"on_key": KEY_ROLLER, "off_key": KEY_ROLLER, "keep_led_keys": True},
     )
     await _reloaded(hass, entry, hub)
     cover = er.async_get(hass).async_get_entity_id("cover", DOMAIN, f"{ROLLER}_1")

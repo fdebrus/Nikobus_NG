@@ -140,11 +140,13 @@
         "description": "La LED d'une plaque suit les télégrammes de sa touche, pas une sortie écrite directement. Avec une touche définie ici, Home Assistant commute la sortie par cette touche : il lit d'abord le module et n'appuie pas si la sortie est déjà dans l'état voulu. Les touches liées à cette sortie sont proposées ; une autre adresse peut être saisie. Laissez les deux vides pour écrire de nouveau la sortie directement.",
         "data": {
           "on_key": "Touche qui l'allume",
-          "off_key": "Touche qui l'éteint"
+          "off_key": "Touche qui l'éteint",
+          "keep_led_keys": "Utiliser cette touche quand même"
         },
         "data_description": {
           "on_key": "Pour un volet : la touche qui l'ouvre. Une touche à bascule peut être donnée pour les deux.",
-          "off_key": "Pour un volet : la touche qui le ferme."
+          "off_key": "Pour un volet : la touche qui le ferme.",
+          "keep_led_keys": "Le type du bouton indique qu'il n'a pas de LED de feedback. Ne cochez que si vous savez qu'il en a, ou si vous voulez l'appui pour une autre raison."
         }
       },
       "module_type": {
@@ -178,7 +180,8 @@
     "error": {
       "invalid_project_file": "Ce fichier n'a pas pu être lu comme un projet Nikobus.",
       "invalid_key_address": "Une adresse de touche comporte six chiffres hexadécimaux, par exemple 0B7086.",
-      "invalid_files": "Les deux fichiers n'ont pas pu être lus comme une liste de modules et une liste de touches. Vérifiez que chacun est un JSON valide, que chaque module a une adresse et le nombre de sorties de son type, et que chaque touche a une adresse."
+      "invalid_files": "Les deux fichiers n'ont pas pu être lus comme une liste de modules et une liste de touches. Vérifiez que chacun est un JSON valide, que chaque module a une adresse et le nombre de sorties de son type, et que chaque touche a une adresse.",
+      "led_key_without_led": "Cette touche se trouve sur un bouton qui, d'après son type dans l'inventaire, n'a pas de LED de feedback. La LED d'un bouton suit les télégrammes de sa propre touche : commuter par celle-ci ne tient aucune LED à jour, et coûte une lecture, une attente et une autre lecture à chaque commande. Videz les champs pour écrire la sortie directement, ou cochez **Utiliser cette touche quand même** ci-dessous et validez à nouveau."
     },
     "abort": {
       "not_loaded": "L'intégration n'est pas chargée.",
@@ -456,6 +459,20 @@
           "confirm": {
             "title": "{module} n'est pas du type indiqué par l'inventaire",
             "description": "L'inventaire contient ce module comme {module_type}, mais il répond comme {family}. Ses sorties sont alors affichées avec le mauvais type d'entité, et ses liens sont mal décodés.\n\nValidez pour le traiter comme {family}. L'intégration se recharge, les entités du module changent en conséquence (les anciennes sont supprimées), et ses liens sont relus, ce qui prend une minute ou deux."
+          }
+        },
+        "abort": {
+          "not_loaded": "L'intégration n'est pas chargée."
+        }
+      }
+    },
+    "led_keys_without_leds": {
+      "title": "Touches LED sur des boutons sans LED",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Touches LED sur des boutons sans LED",
+            "description": "{count} sortie(s) sont commutées par l'appui d'une touche LED placée sur un bouton qui, d'après son type dans l'inventaire, n'a pas de LED de feedback :\n\n{outputs}\n\n**Pourquoi c'est important :** une sortie est commutée par sa touche LED pour que la LED de la touche suive Home Assistant. La LED d'un bouton ne suit que les télégrammes de sa propre touche : sur un bouton sans LED rien ne suit, et chaque commande coûte une lecture, un appui, une attente et une autre lecture.\n\n**Que faire :**\n\n1. Validez pour retirer ces touches. Ces sorties sont alors écrites directement dans leur module, et l'intégration se recharge.\n2. Ou fermez ceci et regardez une sortie vous-même sous *Configurer → Synchroniser les LED des boutons* : une touche peut y être gardée en cochant **Utiliser cette touche quand même**.\n\n**Ensuite :** les sorties commutent comme avant, un peu plus vite, et cette réparation disparaît. Si un bouton listé ici a bien des LED, merci de signaler son type pour corriger la liste."
           }
         },
         "abort": {
