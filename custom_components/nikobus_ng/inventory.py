@@ -376,7 +376,15 @@ class Inventory:
                         for output in link.get("outputs") or []
                         if isinstance(output, dict) and output.get("audio_function")
                     ]
-                    if not records and label == "AUD" and entry.get("audio_function"):
+                    # The trigger's address may also drive outputs of other
+                    # modules: those are no zones (Nikobus-HA #601).
+                    own_module = str(entry.get("audio_module_address") or "").upper()
+                    if (
+                        not records
+                        and label == "AUD"
+                        and entry.get("audio_function")
+                        and own_module in ("", module)
+                    ):
                         records = [(entry.get("audio_function"), entry.get("audio_zone"))]
                     for function, zone in records:
                         if module and int(zone or 0):
